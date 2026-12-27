@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '../src/theme.css';
+body { background: #e8eefb; font-family: var(--font-sans); }
