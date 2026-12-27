@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { CanvasTexture, MeshStandardMaterial, SRGBColorSpace, type Group } from 'three';
+import { CanvasTexture, MeshStandardMaterial, SRGBColorSpace, type Group, type Mesh } from 'three';
 import { cached } from './mesher.js';
 import { palette as p } from './palette.js';
 import { Pallet, type PalletLook } from './pallet.js';
@@ -150,3 +150,55 @@ export function Forklift({ carrying = null }: { carrying?: PalletLook | null }) 
     </group>
   );
 }
+
+const reachBody = () => cached('reach', (m) => {
+  m.soft([1.5, 1.1, 2.1], [0, 0.85, -0.75], p.blue, 0.14).box([1.54, 0.24, 2.6], [0, 0.42, -0.5], p.dark);
+  m.soft([1.42, 0.5, 0.6], [0, 1.6, -1.45], p.blueDark, 0.12);
+  for (const [z, r] of [[0.7, 0.3], [-1.35, 0.34]] as const) for (const x of [-1, 1]) m.cylinder(r, 0.28, [x * 0.68, r, z], p.tyre, [0, 0, Math.PI / 2], 14);
+  // Driver
+  m.box([0.7, 0.7, 0.12], [0, 1.75, -1.1], p.dark).soft([0.54, 0.7, 0.36], [0, 1.78, -0.78], '#f2790f', 0.12).box([0.56, 0.12, 0.38], [0, 1.78, -0.78], '#ffe27a');
+  m.ball(0.2, [0, 2.28, -0.76], p.skin).ball(0.24, [0, 2.36, -0.77], p.white, 0.72);
+  for (const x of [-1, 1]) for (const z of [0.2, -1.55]) m.box([0.09, 1.7, 0.09], [x * 0.66, 2.2, z], p.dark);
+  m.box([1.5, 0.08, 2], [0, 3.05, -0.67], p.dark).cylinder(0.1, 0.16, [0, 3.18, -1.3], p.orange, undefined, 10);
+  for (const x of [-1, 1]) m.box([0.14, 4, 0.2], [x * 0.56, 2.2, 0.62], '#3a4768');
+  for (const y of [0.4, 2.2, 4.15]) m.box([1.2, 0.12, 0.14], [0, y, 0.62], '#3a4768');
+});
+/** One metre tall; stretched to the height of the forks. */
+const reachMast = () => cached('reach:mast', (m) => { for (const x of [-1, 1]) m.box([0.1, 1, 0.14], [x * 0.42, 0.5, 0.64], '#59688f'); });
+const reachCarriage = () => cached('reach:carriage', (m) => {
+  m.box([1.3, 0.34, 0.12], [0, 0.42, 0.78], '#4a587c').box([1.3, 0.16, 0.12], [0, 0.1, 0.78], '#4a587c');
+});
+const reachForks = () => cached('reach:forks', (m) => {
+  m.box([0.5, 0.6, 0.3], [0, 0.34, 0.92], p.orange);
+  for (const x of [-1, 1]) m.box([0.13, 0.07, 1.8], [x * 0.3, 0.06, 1.95], '#59688f');
+});
+/** An aisle truck. Faces +z; `read` gives the live fork height and the sideways reach. */
+export function ReachTruck({ carrying = null, read }: { carrying?: PalletLook | null; read?: () => { y: number; r: number } | null }) {
+  const mast = useRef<Mesh>(null), lift = useRef<Group>(null), forks = useRef<Group>(null);
+  useFrame(() => {
+    const { y, r } = read?.() ?? { y: 0, r: 0 };
+    if (lift.current) lift.current.position.y = y;
+    if (forks.current) forks.current.position.x = r;
+    if (mast.current) mast.current.scale.y = Math.max(4, y + 1.2);
+  });
+  return (
+    <group>
+      <mesh geometry={reachBody()} material={paint} castShadow receiveShadow />
+      <mesh ref={mast} geometry={reachMast()} material={paint} castShadow />
+      <group ref={lift}>
+        <mesh geometry={reachCarriage()} material={paint} />
+        <group ref={forks}><mesh geometry={reachForks()} material={paint} castShadow />{carrying && <group position={[0, 0.02, 2.05]}><Pallet look={carrying} /></group>}</group>
+      </group>
+    </group>
+  );
+}
+
+const clerk = () => cached('clerk', (m) => {
+  for (const x of [-1, 1]) m.soft([0.24, 0.9, 0.28], [x * 0.16, 0.5, 0], '#33415f', 0.06).box([0.24, 0.14, 0.42], [x * 0.16, 0.07, 0.06], p.dark);
+  m.soft([0.66, 0.8, 0.4], [0, 1.32, 0], p.yellow, 0.12).box([0.68, 0.1, 0.42], [0, 1.2, 0], p.white).box([0.68, 0.1, 0.42], [0, 1.45, 0], p.white);
+  for (const x of [-1, 1]) m.box([0.16, 0.16, 0.6], [x * 0.36, 1.36, 0.24], '#2f73f6');
+  m.box([0.56, 0.04, 0.42], [0, 1.34, 0.56], p.white, [-0.5, 0, 0]);
+  m.ball(0.22, [0, 1.98, 0], p.skin).ball(0.26, [0, 2.07, -0.01], p.trim, 0.72);
+});
+/** The person who checks deliveries. Drawn a little larger than life, like everything else here. */
+export const Checker = () => <mesh geometry={clerk()} material={paint} scale={1.15} castShadow />;

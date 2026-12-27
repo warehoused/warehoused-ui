@@ -1,6 +1,6 @@
 {
   "name": "@warehoused/ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dashboard components and 3D models for Warehoused",
   "type": "module",
   "repository": "github:warehoused/warehoused-ui",

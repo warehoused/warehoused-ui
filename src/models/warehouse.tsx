@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
-import type { Mesh } from 'three';
+import { useMemo, useRef, useState } from 'react';
+import { Vector3, type Group, type Mesh } from 'three';
 import { cached, type Mesher } from './mesher.js';
 import { palette as p } from './palette.js';
 import { paint } from './vehicles.js';
@@ -14,37 +14,47 @@ export interface WarehouseProps {
   wallZ: number;
   /** Which doors stand open. */
   open: boolean[];
+  /** Shows the hall without its roof. */
+  inside?: boolean;
 }
 export const DOOR = { width: 5.4, height: 5.2 };
 
-function shell(m: Mesher, { width: w, depth: d, height: h, doors, wallZ: z }: Omit<WarehouseProps, 'open'>, wall: string) {
-  const back = z - d, t = 0.5;
+type Shape = Omit<WarehouseProps, 'open' | 'inside'>;
+type Side = 'back' | 'left' | 'right' | 'front';
+type Part = 'floor' | Side | 'lintels' | 'roof' | 'annex';
+const T = 0.5;
+
+function floor(m: Mesher, { width: w, depth: d, wallZ: z }: Shape) {
   m.box([w, 0.2, d], [0, 0.1, z - d / 2], p.interiorFloor);
-  m.box([w, h, t], [0, h / 2, back + t / 2], wall);
-  for (const s of [-1, 1]) m.box([t, h, d], [s * (w / 2 - t / 2), h / 2, z - d / 2], wall);
-  // Front wall with an opening at each door
+  m.box([w + 0.12, 0.5, d + 0.12], [0, -0.14, z - d / 2 - 0.1], '#c4d2f3');
+}
+function wallSide(m: Mesher, side: Side, { width: w, depth: d, height: h, doors, wallZ: z, kind }: Shape) {
+  const wall = kind === 'general' ? p.wall : p.wallLight, back = z - d;
+  const post = (x: number, cz: number) => m.box([0.8, h + 0.1, 0.8], [x, h / 2, cz], p.trim);
+  if (side === 'back') {
+    m.box([w, h, T], [0, h / 2, back + T / 2], wall).box([w + 0.12, 0.5, 0.1], [0, 0.25, back - 0.08], '#c4d2f3');
+    if (kind === 'cold') for (let x = -w / 2 + 4; x < w / 2; x += 4) m.box([0.12, h - 0.6, 0.12], [x, h / 2 + 0.2, back - 0.02], '#cddaf5');
+    for (const s of [-1, 1]) post(s * (w / 2 - 0.2), back + 0.1);
+    return;
+  }
+  if (side !== 'front') { const s = side === 'left' ? -1 : 1; m.box([T, h, d], [s * (w / 2 - T / 2), h / 2, z - d / 2], wall).box([0.1, 0.5, d], [s * (w / 2 + 0.03), 0.25, z - d / 2], '#c4d2f3'); return; }
   let x = -w / 2;
   for (const door of [...doors, null]) {
     const end = door === null ? w / 2 : door - DOOR.width / 2;
-    if (end - x > 0.05) m.box([end - x, h, t], [(x + end) / 2, h / 2, z - t / 2], wall);
-    if (door !== null) {
-      m.box([DOOR.width, h - DOOR.height, t], [door, (h + DOOR.height) / 2, z - t / 2], wall);
-      for (const s of [-1, 1]) m.box([0.5, DOOR.height + 0.4, 1], [door + s * (DOOR.width / 2 + 0.05), DOOR.height / 2 + 0.2, z + 0.12], p.trim);
-      m.box([DOOR.width + 1.1, 0.6, 1], [door, DOOR.height + 0.35, z + 0.12], p.trim);
-      m.box([DOOR.width + 1.6, 0.16, 2.2], [door, DOOR.height + 1.05, z + 0.9], '#cddafa');
-      for (const s of [-1, 1]) m.box([0.55, 0.7, 0.4], [door + s * (DOOR.width / 2 + 0.75), 0.75, z + 0.35], p.dark);
-      x = door + DOOR.width / 2;
-    }
+    if (end - x > 0.05) m.box([end - x, h, T], [(x + end) / 2, h / 2, z - T / 2], wall).box([end - x, 0.5, 0.1], [(x + end) / 2, 0.25, z + 0.05], '#c4d2f3');
+    if (door !== null) x = door + DOOR.width / 2;
   }
-  // Racks seen through the doors
-  for (let rx = -w / 2 + 5; rx < w / 2 - 4; rx += 6.5) for (const y of [0.2, 2.4, 4.6]) {
-    m.box([4.6, 0.12, 2], [rx, y + 0.1, z - 19], '#7f93c8');
-    for (const k of [-1.3, 1.3]) m.box([1.7, 1.5, 1.6], [rx + k, y + 0.95, z - 19], y === 2.4 ? p.blue : p.carton);
+  for (const s of [-1, 1]) post(s * (w / 2 - 0.2), z - 0.1);
+}
+/** Everything above and around the doors. */
+function lintels(m: Mesher, { height: h, doors, wallZ: z, kind }: Shape) {
+  for (const door of doors) {
+    m.box([DOOR.width, h - DOOR.height, T], [door, (h + DOOR.height) / 2, z - T / 2], kind === 'general' ? p.wall : p.wallLight);
+    for (const s of [-1, 1]) m.box([0.5, DOOR.height + 0.4, 1], [door + s * (DOOR.width / 2 + 0.05), DOOR.height / 2 + 0.2, z + 0.12], p.trim);
+    m.box([DOOR.width + 1.1, 0.6, 1], [door, DOOR.height + 0.35, z + 0.12], p.trim);
+    m.box([DOOR.width + 1.6, 0.16, 2.2], [door, DOOR.height + 1.05, z + 0.9], '#cddafa');
+    for (const s of [-1, 1]) m.box([0.55, 0.7, 0.4], [door + s * (DOOR.width / 2 + 0.75), 0.75, z + 0.35], p.dark);
   }
-  m.box([w - 1, h - 1, 0.2], [0, h / 2, z - 21], p.interior);
-  // Base band and corner posts
-  m.box([w + 0.12, 0.5, d + 0.12], [0, 0.25, z - d / 2 - 0.1], '#c4d2f3');
-  for (const s of [-1, 1]) for (const cz of [z - 0.1, back + 0.1]) m.box([0.8, h + 0.1, 0.8], [s * (w / 2 - 0.2), h / 2, cz], p.trim);
 }
 const vents = (m: Mesher, xs: number[], zs: number[], y: number) => xs.forEach((x) => zs.forEach((z) => {
   m.soft([4.2, 1.5, 2.6], [x, y + 0.75, z], p.white, 0.12);
@@ -54,33 +64,27 @@ function windows(m: Mesher, x: number, z: number, y: number, count: number, step
   for (let i = 0; i < count; i++) m.box(along === 'x' ? [step * 0.62, 1.3, 0.12] : [0.12, 1.3, step * 0.62], along === 'x' ? [x + i * step, y, z] : [x, y, z + i * step], '#7ea1ef');
 }
 
-const geometryOf = (props: Omit<WarehouseProps, 'open'>) => cached(`warehouse:${JSON.stringify(props)}`, (m) => {
-  const { kind, width: w, depth: d, height: h, wallZ: z } = props, mid = z - d / 2, back = z - d;
-  shell(m, props, kind === 'general' ? p.wall : p.wallLight);
+function roof(m: Mesher, { kind, width: w, depth: d, height: h, wallZ: z }: Shape) {
+  const mid = z - d / 2, back = z - d;
   if (kind === 'general') {
-    // Two gabled halls of different depth
-    const roof = (x: number, half: number, base: number, rise: number, from: number, depth: number) => m.prism([[x - half, base], [x + half, base], [x, base + rise]], from, depth, p.wall, p.roof);
-    roof(-w / 4, w / 4 + 0.9, h, 5.2, back - 0.8, d + 1.8);
-    roof(w / 4, w / 4 + 0.9, h, 5.2, back - 0.8, d + 1.8);
-    for (const s of [-1, 1]) for (const k of [-0.62, 0, 0.62]) m.box([0.35, 0.3, d * 0.62], [s * (w / 4) + k * (w / 4), h + 5.3 - Math.abs(k) * 5.2, mid], p.roofDark);
-    for (const s of [-1, 1]) m.cylinder(1.7, 0.2, [s * (w / 4), h + 1.9, z + 1.05], p.white, [Math.PI / 2, 0, 0], 24);
-    m.box([14, 6, 12], [w / 2 + 7, 3, back + 8], p.wallLight).box([15, 0.6, 13], [w / 2 + 7, 6.2, back + 8], p.roof);
-    windows(m, w / 2 + 2.6, back + 14.06, 3.4, 4, 2.9, 'x');
+    // Two gabled halls side by side
+    for (const s of [-1, 1]) {
+      const x = s * (w / 4), half = w / 4 + 0.9;
+      m.prism([[x - half, h], [x + half, h], [x, h + 5.2]], back - 0.8, d + 1.8, p.wall, p.roof);
+      for (const k of [-0.62, 0, 0.62]) m.box([0.35, 0.3, d * 0.62], [x + k * (w / 4), h + 5.3 - Math.abs(k) * 5.2, mid], p.roofDark);
+      m.cylinder(1.7, 0.2, [x, h + 1.9, z + 1.05], p.white, [Math.PI / 2, 0, 0], 24);
+    }
   } else if (kind === 'distribution') {
     m.box([w + 1, 0.5, d + 1], [0, h + 0.2, mid], '#e4ebfb');
     m.box([w + 1.2, 1.5, 0.6], [0, h + 0.5, z + 0.2], p.trim).box([w + 1.2, 1.5, 0.6], [0, h + 0.5, back - 0.2], p.trim);
     for (const s of [-1, 1]) m.box([0.6, 1.5, d + 1], [s * (w / 2 + 0.3), h + 0.5, mid], p.trim);
     for (let x = -w / 2 + 9; x < w / 2 - 6; x += 9) m.box([4, 0.5, d * 0.62], [x, h + 0.65, mid - 2], '#8fb2f8').box([4.5, 0.3, d * 0.66], [x, h + 0.5, mid - 2], p.white);
     vents(m, [-w / 2 + 6, w / 2 - 6], [z - 5], h + 0.4);
-    m.box([16, 9, 14], [-w / 2 - 8, 4.5, back + 9], p.wallLight).box([16.6, 0.7, 14.6], [-w / 2 - 8, 9.2, back + 9], p.trim);
-    for (const y of [2.6, 6.2]) windows(m, -w / 2 - 14, back + 16.06, y, 5, 3, 'x');
   } else if (kind === 'cold') {
     m.box([w + 0.8, 0.7, d + 0.8], [0, h + 0.3, mid], p.white);
-    for (let x = -w / 2 + 4; x < w / 2; x += 4) m.box([0.12, h - 0.6, 0.12], [x, h / 2 + 0.2, back - 0.02], '#cddaf5');
     vents(m, [-w / 2 + 10, -w / 6, w / 6, w / 2 - 10], [mid - 8, mid + 7], h + 0.65);
     m.cylinder(4.4, 0.25, [0, h + 0.75, mid], p.trim, undefined, 32).cylinder(3.4, 0.3, [0, h + 0.78, mid], p.white, undefined, 32);
     for (const r of [0, Math.PI / 3, -Math.PI / 3]) m.box([5.2, 0.2, 0.55], [0, h + 0.95, mid], p.trim, [0, r, 0]);
-    for (const k of [0, 1, 2]) m.cylinder(1.9, 9, [w / 2 + 3.5, 4.5, back + 5 + k * 5], p.white, undefined, 22).cylinder(1.95, 0.5, [w / 2 + 3.5, 6.5, back + 5 + k * 5], '#8fb8f6', undefined, 22).ball(1.9, [w / 2 + 3.5, 9, back + 5 + k * 5], p.white, 0.5);
   } else if (kind === 'crossdock') {
     // Sawtooth roof
     const teeth = 5, step = w / teeth;
@@ -92,12 +96,39 @@ const geometryOf = (props: Omit<WarehouseProps, 'open'>) => cached(`warehouse:${
     m.box([w + 0.6, 0.6, 0.6], [0, h, z + 0.25], p.trim);
   } else {
     m.box([w + 0.6, 0.6, d + 0.6], [0, h + 0.2, mid], '#e4ebfb');
-    m.box([w + 0.5, 1.8, d + 0.5], [0, h - 1.9, mid], p.trim);
-    m.box([w + 0.4, 0.4, d + 0.4], [0, h - 3.6, mid], '#a8c4fb');
+    // Bands around the walls, hollow so they lift off with the roof
+    for (const [height, y, out, color] of [[1.8, h - 1.9, 0.5, p.trim], [0.4, h - 3.6, 0.4, '#a8c4fb']] as const) {
+      for (const cz of [z + out / 4, back - out / 4]) m.box([w + out, height, out / 2], [0, y, cz], color);
+      for (const s of [-1, 1]) m.box([out / 2, height, d + out], [s * (w / 2 + out / 4), y, mid], color);
+    }
     for (let x = -w / 2 + 8; x < w / 2 - 5; x += 7) for (const dz of [-9, 0, 9]) m.box([5.6, 0.18, 6.4], [x, h + 1.5, mid + dz - 1], '#2b4a9c', [0.24, 0, 0]).box([5.8, 0.1, 6.6], [x, h + 1.4, mid + dz - 1], '#c9d6f5', [0.24, 0, 0]);
+  }
+}
+/** Offices and tanks beside the hall. */
+function annex(m: Mesher, { kind, width: w, depth: d, wallZ: z }: Shape) {
+  const back = z - d;
+  if (kind === 'general') {
+    m.box([14, 6, 12], [w / 2 + 7, 3, back + 8], p.wallLight).box([15, 0.6, 13], [w / 2 + 7, 6.2, back + 8], p.roof);
+    windows(m, w / 2 + 2.6, back + 14.06, 3.4, 4, 2.9, 'x');
+  } else if (kind === 'distribution') {
+    m.box([16, 9, 14], [-w / 2 - 8, 4.5, back + 9], p.wallLight).box([16.6, 0.7, 14.6], [-w / 2 - 8, 9.2, back + 9], p.trim);
+    for (const y of [2.6, 6.2]) windows(m, -w / 2 - 14, back + 16.06, y, 5, 3, 'x');
+  } else if (kind === 'cold') {
+    for (const k of [0, 1, 2]) m.cylinder(1.9, 9, [w / 2 + 3.5, 4.5, back + 5 + k * 5], p.white, undefined, 22).cylinder(1.95, 0.5, [w / 2 + 3.5, 6.5, back + 5 + k * 5], '#8fb8f6', undefined, 22).ball(1.9, [w / 2 + 3.5, 9, back + 5 + k * 5], p.white, 0.5);
+  } else if (kind === 'automated') {
     m.box([12, 11, 16], [-w / 2 - 6, 5.5, back + 9], '#eaf0fd').box([12.4, 1, 16.4], [-w / 2 - 6, 11, back + 9], p.trim);
     for (const y of [3, 7]) windows(m, -w / 2 - 12.06, back + 3.5, y, 4, 3.6, 'z');
-  }
+  } else m.box([0.1, 0.1, 0.1], [0, 0.05, z - 1], p.interiorFloor);
+}
+const SIDES: Side[] = ['back', 'left', 'right', 'front'];
+const builders: Record<Part, (m: Mesher, s: Shape) => void> = {
+  floor, lintels, roof, annex, back: (m, s) => wallSide(m, 'back', s), left: (m, s) => wallSide(m, 'left', s), right: (m, s) => wallSide(m, 'right', s), front: (m, s) => wallSide(m, 'front', s),
+};
+const partOf = (part: Part, s: Shape) => cached(`warehouse:${part}:${JSON.stringify(s)}`, (m) => builders[part](m, s));
+/** The closed building as one mesh, with a dark backdrop behind the doors. */
+const wholeOf = (s: Shape) => cached(`warehouse:${JSON.stringify(s)}`, (m) => {
+  for (const part of Object.keys(builders) as Part[]) builders[part](m, s);
+  m.box([s.width - 1, s.height - 1, 0.2], [0, s.height / 2, s.wallZ - 13], p.interior);
 });
 const shutter = () => cached('shutter', (m) => {
   m.box([DOOR.width - 0.3, DOOR.height, 0.18], [0, DOOR.height / 2, 0], '#edf2fd');
@@ -117,14 +148,53 @@ function Shutter({ x, z, open }: { x: number; z: number; open: boolean }) {
   return <mesh ref={ref} geometry={shutter()} material={paint} position={[x, 0, z - 0.3]} />;
 }
 
-/** Local frame of a lot: docks face +z. */
-export function Warehouse({ open, ...props }: WarehouseProps) {
-  const key = JSON.stringify(props);
-  const geometry = useMemo(() => geometryOf(props), [key]);
+/** Height of a wall that has dropped out of the way. */
+const LOW = 1.1;
+const LIFT = 26;
+
+function Opened({ shape, inside, onClosed, open }: { shape: Shape; inside: boolean; onClosed: () => void; open: boolean[] }) {
+  const root = useRef<Group>(null), top = useRef<Mesh>(null), front = useRef<Group>(null), walls = useRef<Partial<Record<Side, Mesh | null>>>({}), lifted = useRef(0);
+  const eye = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }, dt) => {
+    const g = root.current;
+    if (!g) return;
+    const k = Math.min(1, dt * 4.5);
+    lifted.current += ((inside ? 1 : 0) - lifted.current) * k;
+    if (!inside && lifted.current < 0.004) { onClosed(); return; }
+    const roofMesh = top.current;
+    if (roofMesh) { roofMesh.position.y = lifted.current * LIFT; roofMesh.visible = lifted.current < 0.93; }
+    // Walls between the viewer and the floor sink into the ground.
+    g.worldToLocal(eye.copy(camera.position));
+    const { width: w, depth: d, height: h, wallZ: z } = shape;
+    const facing: Record<Side, boolean> = { left: eye.x < -w / 2, right: eye.x > w / 2, front: eye.z > z, back: eye.z < z - d };
+    for (const side of SIDES) {
+      const wall = walls.current[side];
+      if (!wall) continue;
+      wall.position.y += ((inside && facing[side] ? LOW - h : 0) - wall.position.y) * k;
+    }
+    const f = front.current;
+    if (f) { f.position.y = ((walls.current.front?.position.y ?? 0) / (h - LOW)) * (h + 2.5); f.visible = f.position.y > -h - 2; }
+  });
+  return (
+    <group ref={root}>
+      <mesh geometry={partOf('floor', shape)} material={paint} receiveShadow />
+      <mesh geometry={partOf('annex', shape)} material={paint} castShadow receiveShadow />
+      {SIDES.map((side) => <mesh key={side} ref={(m) => { walls.current[side] = m; }} geometry={partOf(side, shape)} material={paint} castShadow receiveShadow />)}
+      <group ref={front}><mesh geometry={partOf('lintels', shape)} material={paint} castShadow receiveShadow />{shape.doors.map((x, i) => <Shutter key={x} x={x} z={shape.wallZ} open={open[i] ?? false} />)}</group>
+      <mesh ref={top} geometry={partOf('roof', shape)} material={paint} castShadow />
+    </group>
+  );
+}
+
+/** Local frame of a lot: docks face +z. With `inside` the roof lifts off and the near walls drop. */
+export function Warehouse({ open, inside = false, ...shape }: WarehouseProps) {
+  const [apart, setApart] = useState(false);
+  if (inside && !apart) setApart(true);
+  if (apart || inside) return <Opened shape={shape} inside={inside} open={open} onClosed={() => setApart(false)} />;
   return (
     <group>
-      <mesh geometry={geometry} material={paint} castShadow receiveShadow />
-      {props.doors.map((x, i) => <Shutter key={x} x={x} z={props.wallZ} open={open[i] ?? false} />)}
+      <mesh geometry={wholeOf(shape)} material={paint} castShadow receiveShadow />
+      {shape.doors.map((x, i) => <Shutter key={x} x={x} z={shape.wallZ} open={open[i] ?? false} />)}
     </group>
   );
 }

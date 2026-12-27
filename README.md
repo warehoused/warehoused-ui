@@ -10,7 +10,7 @@ pnpm storybook
 ## Use
 
 ```sh
-pnpm add https://github.com/warehoused/warehoused-ui/releases/download/v0.1.0/ui.tgz
+pnpm add https://github.com/warehoused/warehoused-ui/releases/download/v0.2.0/ui.tgz
 ```
 
 ```css

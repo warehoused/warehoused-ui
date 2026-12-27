@@ -33,6 +33,21 @@ export const palletGeometry = (look: PalletLook) => cached(`pallet:${look}`, (m)
   }
 });
 
+/** A few boxes instead of rounded cartons, for the hundreds standing in racks. */
+export const rackPalletGeometry = (look: PalletLook | 'plain') => cached(`rack-pallet:${look}`, (m) => {
+  const plain = look === 'plain';
+  for (const z of [-0.8, 0, 0.8]) m.box([1.8, 0.2, 0.2], [0, 0.12, z], plain ? '#c9d2e6' : p.woodDark);
+  m.box([1.8, 0.07, 1.8], [0, 0.26, 0], plain ? '#dbe2f0' : p.wood);
+  if (look === 'drum') {
+    for (const x of [-0.44, 0.44]) for (const z of [-0.44, 0.44]) m.cylinder(0.41, 1.25, [x, 0.94, z], p.blue, undefined, 10).cylinder(0.43, 0.09, [x, 1.0, z], p.blueDark, undefined, 10);
+    return;
+  }
+  const [body, band] = plain ? ['#ffffff', '#e8ecf5'] : look === 'carton' ? [p.carton, p.tape] : look === 'crate' ? ['#dcb37c', p.wood] : look === 'blue' ? [p.blue, '#8fb4ff'] : ['#f4f7fe', '#b9cbf3'];
+  m.box([1.66, 1.36, 1.66], [0, 0.98, 0], body!);
+  if (look === 'crate') for (const y of [0.4, 0.98, 1.58]) m.box([1.74, 0.14, 1.74], [0, y, 0], band!);
+  else { m.box([1.69, 0.05, 1.69], [0, 0.98, 0], band!); for (const s of [-0.43, 0.43]) m.box([0.13, 1.38, 1.69], [s, 0.98, 0], band!); }
+});
+
 /** Two by two metres, standing on y = 0. */
 export function Pallet({ look }: { look: PalletLook }) {
   return <mesh geometry={palletGeometry(look)} material={paint} castShadow receiveShadow />;

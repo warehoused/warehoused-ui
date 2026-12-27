@@ -34,3 +34,11 @@ export function officeBlock(m: Mesher, w: number, h: number, d: number) {
     for (let z = -d / 2 + 1.8; z < d / 2 - 0.9; z += 2.6) for (const s of [-1, 1]) m.box([0.1, 1.6, 1.5], [s * (w / 2 + 0.02), y, z], '#9db9f3');
   }
 }
+
+/** One side of an aisle: uprights at every bay, beams at every level above the floor. Runs from z = 0 towards -z. */
+export const rackRunGeometry = (bays: number, levels: number, bay: number, level: number) => cached(`rack-run:${bays}:${levels}:${bay}:${level}`, (m) => {
+  const top = Math.max(1.4, (levels - 1) * level + 1.5), length = bays * bay;
+  for (let i = 0; i <= bays; i++) for (const x of [-0.95, 0.95]) m.box([0.12, top, 0.12], [x, top / 2 + 0.2, -i * bay], p.blueDark);
+  for (let i = 0; i <= bays; i += Math.max(1, bays)) m.box([1.9, 0.1, 0.08], [0, top - 0.2, -i * bay], p.blueDark);
+  for (let l = 1; l < levels; l++) for (const x of [-0.95, 0.95]) m.box([0.1, 0.18, length], [x, 0.2 + l * level - 0.03, -length / 2], p.orange);
+});

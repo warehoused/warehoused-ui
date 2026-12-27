@@ -36,9 +36,9 @@ export function Progress({ value, max = 100, tone = 'info', label, className }: 
   );
 }
 
-export function Button({ variant = 'secondary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }) {
+export function Button({ variant = 'secondary', small, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger'; small?: boolean }) {
   const look = { primary: 'bg-brand text-white hover:bg-brand-strong', secondary: 'bg-sunken text-ink hover:bg-brand-soft', danger: 'bg-bad-soft text-bad hover:bg-bad hover:text-white' }[variant];
-  return <button type="button" {...props} className={cx('inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50', focus, look, className)} />;
+  return <button type="button" {...props} className={cx('inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50', small ? 'h-7 px-2.5 text-xs' : 'h-9 px-3 text-sm', focus, look, className)} />;
 }
 
 export function IconButton({ icon: Icon, label, active, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: LucideIcon; label: string; active?: boolean }) {
@@ -120,7 +120,7 @@ export function Stepper({ steps }: { steps: Step[] }) {
 export function ListRow({ title, subtitle, body, badge, trailing, selected, onClick }: { title: string; subtitle: string; body: ReactNode; badge: ReactNode; trailing?: ReactNode; selected?: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={selected}
-      className={cx('grid w-full grid-cols-[64px_1fr_auto_56px_14px] items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors', focus, selected ? 'bg-brand-soft' : 'hover:bg-sunken')}>
+      className={cx('grid w-full grid-cols-[70px_1fr_auto_52px_14px] items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors', focus, selected ? 'bg-brand-soft' : 'hover:bg-sunken')}>
       <span className="min-w-0"><span className="block truncate text-xs font-bold">{title}</span><span className="block truncate text-[11px] text-ink-3">{subtitle}</span></span>
       <span className="truncate text-xs text-ink-2">{body}</span>{badge}
       <span className="text-right text-[11px] text-ink-2 tabular-nums">{trailing}</span><ChevronRight size={14} className="text-ink-3" />

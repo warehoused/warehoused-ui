@@ -1,7 +1,7 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import type { ReactNode } from 'react';
-import { Forklift, liveries, Pallet, Truck, Warehouse, type PalletLook, type WarehouseKind } from './index.js';
+import { Checker, Forklift, ReachTruck, liveries, Pallet, Truck, Warehouse, type PalletLook, type WarehouseKind } from './index.js';
 
 const Stage = ({ children, distance = 14 }: { children: ReactNode; distance?: number }) => (
   <div style={{ width: 900, height: 560 }}>
@@ -17,9 +17,10 @@ const Stage = ({ children, distance = 14 }: { children: ReactNode; distance?: nu
 export default { title: '3D models' };
 export const Trucks = () => <Stage distance={26}>{Object.keys(liveries).map((c, i) => <group key={c} position-x={(i - 2) * 6}><Truck carrier={c} open={i % 2 === 1} /></group>)}</Stage>;
 export const Forklifts = () => <Stage distance={8}><group position-x={-2}><Forklift /></group><group position-x={2}><Forklift carrying="carton" /></group></Stage>;
+export const InsideEquipment = () => <Stage distance={14}><group position-x={-2.5}><ReachTruck carrying="white" read={() => ({ y: 4.8, r: 0 })} /></group><group position-x={2}><Checker /></group></Stage>;
 export const Pallets = () => <Stage distance={9}>{(['carton', 'blue', 'white', 'crate', 'drum'] as PalletLook[]).map((l, i) => <group key={l} position-x={(i - 2) * 2.6}><Pallet look={l} /></group>)}</Stage>;
 export const Warehouses = {
-  args: { kind: 'general' as WarehouseKind },
+  args: { kind: 'general' as WarehouseKind, inside: false },
   argTypes: { kind: { control: 'select', options: ['general', 'distribution', 'cold', 'crossdock', 'automated'] } },
-  render: ({ kind }: { kind: WarehouseKind }) => <Stage distance={80}><Warehouse kind={kind} width={64} depth={32} height={12} doors={[-13, 0, 13]} wallZ={0} open={[true, false, true]} /></Stage>,
+  render: ({ kind, inside }: { kind: WarehouseKind; inside: boolean }) => <Stage distance={80}><Warehouse inside={inside} kind={kind} width={64} depth={32} height={12} doors={[-13, 0, 13]} wallZ={0} open={[true, false, true]} /></Stage>,
 };
