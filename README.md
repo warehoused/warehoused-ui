@@ -10,7 +10,7 @@ pnpm storybook
 ## Use
 
 ```sh
-pnpm add https://github.com/warehoused/warehoused-ui/releases/download/v0.2.0/ui.tgz
+pnpm add https://github.com/warehoused/warehoused-ui/releases/download/v0.3.0/ui.tgz
 ```
 
 ```css
@@ -28,4 +28,4 @@ Models are built in code from coloured primitives and merged, so one truck or bu
 
 ## Release
 
-Change `version` in `package.json`, merge, then push a matching tag such as `v0.2.0`. The workflow attaches `ui.tgz` to a GitHub release.
+Change `version` in `package.json`, merge, then push a matching tag such as `v0.3.0`. The workflow attaches `ui.tgz` to a GitHub release.

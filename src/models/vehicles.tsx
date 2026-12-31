@@ -193,6 +193,41 @@ export function ReachTruck({ carrying = null, read }: { carrying?: PalletLook | 
   );
 }
 
+const pickerBody = () => cached('picker', (m) => {
+  m.soft([1.4, 1.15, 1.2], [0, 0.8, -1.35], p.orange, 0.14).box([1.44, 0.24, 1.7], [0, 0.4, -1.1], p.dark);
+  for (const x of [-1, 1]) m.box([0.24, 0.2, 2.6], [x * 0.56, 0.3, 0.6], '#4a587c').cylinder(0.2, 0.22, [x * 0.56, 0.2, 1.75], p.tyre, [0, 0, Math.PI / 2], 12);
+  m.cylinder(0.34, 0.3, [0, 0.34, -1.5], p.tyre, [0, 0, Math.PI / 2], 14);
+  for (const x of [-1, 1]) m.box([0.13, 3.4, 0.18], [x * 0.5, 1.95, -0.62], '#3a4768');
+  for (const y of [0.4, 1.9, 3.6]) m.box([1.08, 0.12, 0.14], [0, y, -0.62], '#3a4768');
+});
+const pickerMast = () => cached('picker:mast', (m) => { for (const x of [-1, 1]) m.box([0.09, 1, 0.12], [x * 0.36, 0.5, -0.6], '#59688f'); });
+/** The operator stands on the platform and rises with it. */
+const pickerCab = () => cached('picker:cab', (m) => {
+  m.box([1.2, 0.12, 0.95], [0, 0.46, 0], p.dark).box([1.2, 0.7, 0.08], [0, 0.95, 0.46], p.orange).box([1.16, 0.1, 0.12], [0, 1.36, 0.46], p.dark);
+  for (const x of [-1, 1]) m.box([0.08, 2.3, 0.08], [x * 0.56, 1.65, -0.42], p.dark).box([0.08, 2.3, 0.08], [x * 0.56, 1.65, 0.44], p.dark);
+  m.box([1.24, 0.08, 1], [0, 2.82, 0], p.dark);
+  for (const x of [-1, 1]) m.box([0.2, 0.75, 0.24], [x * 0.14, 0.88, -0.05], '#33415f').box([0.13, 0.13, 0.5], [x * 0.32, 1.6, 0.16], '#2f73f6');
+  m.soft([0.54, 0.68, 0.34], [0, 1.56, -0.05], '#17877f', 0.12).box([0.56, 0.11, 0.36], [0, 1.52, -0.05], '#ffe27a');
+  m.ball(0.2, [0, 2.12, -0.03], p.skin).ball(0.24, [0, 2.2, -0.04], p.white, 0.72);
+  for (const x of [-1, 1]) m.box([0.13, 0.07, 1.8], [x * 0.3, 0.14, 1.4], '#59688f');
+});
+/** Lifts its operator to the goods. Faces +z; `read` gives the live platform height. */
+export function OrderPicker({ carrying = null, read }: { carrying?: PalletLook | null; read?: () => { y: number } | null }) {
+  const mast = useRef<Mesh>(null), cab = useRef<Group>(null);
+  useFrame(() => {
+    const y = read?.()?.y ?? 0;
+    if (cab.current) cab.current.position.y = y;
+    if (mast.current) mast.current.scale.y = Math.max(3.4, y + 3);
+  });
+  return (
+    <group>
+      <mesh geometry={pickerBody()} material={paint} castShadow receiveShadow />
+      <mesh ref={mast} geometry={pickerMast()} material={paint} castShadow />
+      <group ref={cab}><mesh geometry={pickerCab()} material={paint} castShadow />{carrying && <group position={[0, 0.1, 1.5]}><Pallet look={carrying} /></group>}</group>
+    </group>
+  );
+}
+
 const clerk = () => cached('clerk', (m) => {
   for (const x of [-1, 1]) m.soft([0.24, 0.9, 0.28], [x * 0.16, 0.5, 0], '#33415f', 0.06).box([0.24, 0.14, 0.42], [x * 0.16, 0.07, 0.06], p.dark);
   m.soft([0.66, 0.8, 0.4], [0, 1.32, 0], p.yellow, 0.12).box([0.68, 0.1, 0.42], [0, 1.2, 0], p.white).box([0.68, 0.1, 0.42], [0, 1.45, 0], p.white);

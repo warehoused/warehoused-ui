@@ -121,7 +121,7 @@ export function ListRow({ title, subtitle, body, badge, trailing, selected, onCl
   return (
     <button type="button" onClick={onClick} aria-pressed={selected}
       className={cx('grid w-full grid-cols-[70px_1fr_auto_52px_14px] items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors', focus, selected ? 'bg-brand-soft' : 'hover:bg-sunken')}>
-      <span className="min-w-0"><span className="block truncate text-xs font-bold">{title}</span><span className="block truncate text-[11px] text-ink-3">{subtitle}</span></span>
+      <span className="min-w-0"><span className="block truncate text-xs font-bold">{title}</span><span className="block truncate text-[11px] text-ink-2">{subtitle}</span></span>
       <span className="truncate text-xs text-ink-2">{body}</span>{badge}
       <span className="text-right text-[11px] text-ink-2 tabular-nums">{trailing}</span><ChevronRight size={14} className="text-ink-3" />
     </button>
