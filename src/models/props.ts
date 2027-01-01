@@ -42,3 +42,17 @@ export const rackRunGeometry = (bays: number, levels: number, bay: number, level
   for (let i = 0; i <= bays; i += Math.max(1, bays)) m.box([1.9, 0.1, 0.08], [0, top - 0.2, -i * bay], p.blueDark);
   for (let l = 1; l < levels; l++) for (const x of [-0.95, 0.95]) m.box([0.1, 0.18, length], [x, 0.2 + l * level - 0.03, -length / 2], p.orange);
 });
+/** The same side of an aisle as a few flat shapes, for areas that are only seen in the background. */
+export const farRackGeometry = (bays: number, levels: number, bay: number, level: number) => cached(`far-rack:${bays}:${levels}:${bay}:${level}`, (m) => {
+  const top = Math.max(1.4, (levels - 1) * level + 1.5), length = bays * bay;
+  for (let i = 0; i <= bays; i += 5) m.box([1.96, top, 0.08], [0, top / 2 + 0.2, -i * bay], '#9db4ee');
+  for (let l = 1; l < levels; l++) m.box([1.96, 0.1, length], [0, 0.2 + l * level - 0.05, -length / 2], '#e3e8f5');
+});
+/** Where mixed pallets get their film and labels: a bench with a screen, a printer and rolls of film. Faces +z. */
+export const packingStation = () => cached('packing-station', (m) => {
+  m.soft([2.6, 0.12, 1.1], [0, 1.1, 0], '#e9effc', 0.04).box([2.4, 0.08, 0.9], [0, 0.4, 0], '#c3cde3');
+  for (const x of [-1.2, 1.2]) for (const z of [-0.45, 0.45]) m.box([0.1, 1.1, 0.1], [x, 0.55, z], p.metal);
+  m.box([0.8, 0.52, 0.06], [-0.7, 1.62, -0.3], p.glass).box([0.08, 0.3, 0.08], [-0.7, 1.28, -0.3], p.dark).soft([0.5, 0.34, 0.44], [0.1, 1.33, -0.1], p.white, 0.05).box([0.34, 0.02, 0.24], [0.1, 1.42, 0.2], '#fffdf6');
+  for (const [x, z] of [[0.75, -0.2], [1.02, 0.15], [0.72, 0.25]] as const) m.cylinder(0.12, 0.5, [x, 1.41, z], '#cfe2ff', undefined, 14).cylinder(0.05, 0.54, [x, 1.42, z], '#c98f55', undefined, 10);
+  for (const x of [-0.8, 0, 0.8]) m.box([0.62, 0.42, 0.62], [x, 0.66, 0], p.carton).box([0.1, 0.43, 0.63], [x, 0.66, 0], p.tape);
+});

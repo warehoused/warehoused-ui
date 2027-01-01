@@ -186,6 +186,23 @@ function Opened({ shape, inside, onClosed, open }: { shape: Shape; inside: boole
   );
 }
 
+const SPEED_DOOR = { width: 4.6, height: 3.6 };
+const fastFrame = () => cached('fast-door', (m) => {
+  const { width: w, height: h } = SPEED_DOOR;
+  for (const s of [-1, 1]) m.box([0.36, h, 0.34], [s * (w / 2 + 0.05), h / 2, 0], p.yellow);
+  m.soft([w + 0.6, 0.7, 0.62], [0, h + 0.3, 0], p.trim, 0.08);
+});
+const curtain = () => cached('fast-door:curtain', (m) => {
+  const { width: w, height: h } = SPEED_DOOR;
+  m.box([w - 0.3, h, 0.06], [0, -h / 2, 0], '#8fb2f8').box([w - 0.3, 0.7, 0.07], [0, -h * 0.4, 0], '#dfeaff').box([w - 0.3, 0.14, 0.1], [0, -h + 0.07, 0], p.dark);
+});
+/** A curtain between two temperatures that rolls up in a moment. Lies in the x-y plane; `isOpen` is asked every frame. */
+export function FastDoor({ isOpen }: { isOpen: () => boolean }) {
+  const ref = useRef<Mesh>(null);
+  useFrame((_, dt) => { if (ref.current) ref.current.scale.y += ((isOpen() ? 0.04 : 1) - ref.current.scale.y) * Math.min(1, dt * 7); });
+  return <group><mesh geometry={fastFrame()} material={paint} castShadow /><mesh ref={ref} geometry={curtain()} material={paint} position={[0, SPEED_DOOR.height, 0]} castShadow /></group>;
+}
+
 /** Local frame of a lot: docks face +z. With `inside` the roof lifts off and the near walls drop. */
 export function Warehouse({ open, inside = false, ...shape }: WarehouseProps) {
   const [apart, setApart] = useState(false);
