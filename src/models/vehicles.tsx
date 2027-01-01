@@ -228,6 +228,21 @@ export function OrderPicker({ carrying = null, read }: { carrying?: PalletLook |
   );
 }
 
+const jackBody = () => cached('jack', (m) => {
+  m.soft([0.84, 0.7, 0.62], [0, 0.6, -0.28], '#17877f', 0.1).box([0.88, 0.16, 1.1], [0, 0.26, -0.5], p.dark);
+  m.cylinder(0.2, 0.24, [0, 0.2, -0.28], p.tyre, [0, 0, Math.PI / 2], 12);
+  for (const x of [-1, 1]) m.box([0.17, 0.08, 1.85], [x * 0.28, 0.13, 0.95], '#59688f').cylinder(0.09, 0.14, [x * 0.28, 0.09, 1.7], p.tyre, [0, 0, Math.PI / 2], 10);
+  m.box([0.84, 0.62, 0.07], [0, 1.02, 0.04], '#3a4768').box([0.09, 0.6, 0.09], [0, 1.15, -0.38], p.dark, [0.35, 0, 0]).box([0.56, 0.08, 0.1], [0, 1.42, -0.5], p.dark);
+  // The operator rides on the step behind.
+  for (const x of [-1, 1]) m.box([0.2, 0.78, 0.24], [x * 0.14, 0.74, -0.9], '#33415f').box([0.13, 0.13, 0.46], [x * 0.3, 1.46, -0.7], '#2f73f6');
+  m.soft([0.54, 0.68, 0.34], [0, 1.45, -0.92], p.yellow, 0.12).box([0.56, 0.1, 0.36], [0, 1.4, -0.92], p.white);
+  m.ball(0.2, [0, 2.01, -0.9], p.skin).ball(0.24, [0, 2.09, -0.91], '#f2790f', 0.72);
+});
+/** An electric pallet jack for picking loose cases at floor level. Faces +z. */
+export function PalletJack({ carrying = null }: { carrying?: PalletLook | null }) {
+  return <group><mesh geometry={jackBody()} material={paint} castShadow receiveShadow />{carrying && <group position={[0, 0.05, 1.1]}><Pallet look={carrying} /></group>}</group>;
+}
+
 const clerk = () => cached('clerk', (m) => {
   for (const x of [-1, 1]) m.soft([0.24, 0.9, 0.28], [x * 0.16, 0.5, 0], '#33415f', 0.06).box([0.24, 0.14, 0.42], [x * 0.16, 0.07, 0.06], p.dark);
   m.soft([0.66, 0.8, 0.4], [0, 1.32, 0], p.yellow, 0.12).box([0.68, 0.1, 0.42], [0, 1.2, 0], p.white).box([0.68, 0.1, 0.42], [0, 1.45, 0], p.white);
